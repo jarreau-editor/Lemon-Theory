@@ -15,6 +15,13 @@ const MAPLE = { rower: true, tread: true, bike: true, strider: true, db: true, k
 
 /* ---------- Splash ---------- */
 const splash = $('splash');
+(function pickQuote() {
+  const Q = window.LTQuotes || []; if (!Q.length) return;
+  let last = -1; try { last = Number(localStorage.getItem('lemon-theory-lastquote')); } catch (e) { /* storage blocked */ }
+  let i = Math.floor(Math.random() * Q.length); if (Q.length > 1 && i === last) i = (i + 1 + Math.floor(Math.random() * (Q.length - 1))) % Q.length;
+  try { localStorage.setItem('lemon-theory-lastquote', String(i)); } catch (e) { /* storage blocked */ }
+  const el = splash.querySelector('.splash-quote'); if (el) el.innerHTML = '“' + Q[i].split('\n').map(esc).join('<br>') + '”';
+})();
 function hideSplash() { if (splash.hidden) return; splash.classList.add('fade'); $('app').hidden = false; setTimeout(() => { splash.hidden = true; }, 600); }
 splash.addEventListener('click', hideSplash);
 splash.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') hideSplash(); });
