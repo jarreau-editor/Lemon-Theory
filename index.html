@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#141713">
+<title>Lemon Theory</title>
+<meta name="claude:search" content="Lemon Theory is a personal interval workout coach for the gym. Pick this week's class, tick the equipment you have, and follow a big countdown with animated exercise demos, spoken coaching cues and a workout log. Dark screen with lemon yellow accents, like a studio class timer on your phone.">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="splash" class="splash" role="button" tabindex="0" aria-label="Start Lemon Theory">
+  <svg class="lemon-mark big" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#e2b93b"/><circle cx="16" cy="16" r="13.3" fill="#fff4c2"/><path fill="#f4d34f" d="M17.55 16.40L27.17 16.78A11.2 11.2 0 0 1 24.45 23.35L17.38 16.82ZM16.82 17.38L23.35 24.45A11.2 11.2 0 0 1 16.78 27.17L16.40 17.55ZM15.60 17.55L15.22 27.17A11.2 11.2 0 0 1 8.65 24.45L15.18 17.38ZM14.62 16.82L7.55 23.35A11.2 11.2 0 0 1 4.83 16.78L14.45 16.40ZM14.45 15.60L4.83 15.22A11.2 11.2 0 0 1 7.55 8.65L14.62 15.18ZM15.18 14.62L8.65 7.55A11.2 11.2 0 0 1 15.22 4.83L15.60 14.45ZM16.40 14.45L16.78 4.83A11.2 11.2 0 0 1 23.35 7.55L16.82 14.62ZM17.38 15.18L24.45 8.65A11.2 11.2 0 0 1 27.17 15.22L17.55 15.60Z"/><g fill="#fffbe6" opacity=".7"><ellipse cx="12.4" cy="10.6" rx="1" ry="1.9" transform="rotate(-30 12.4 10.6)"/><ellipse cx="21" cy="19.5" rx=".9" ry="1.7" transform="rotate(40 21 19.5)"/></g></svg>
+  <p class="splash-quote">“Do the next rep.<br>The rest can wait.”</p>
+</div>
+
+<main id="app" hidden>
+  <header class="brand">
+    <svg class="lemon-mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#e2b93b"/><circle cx="16" cy="16" r="13.3" fill="#fff4c2"/><path fill="#f4d34f" d="M17.55 16.40L27.17 16.78A11.2 11.2 0 0 1 24.45 23.35L17.38 16.82ZM16.82 17.38L23.35 24.45A11.2 11.2 0 0 1 16.78 27.17L16.40 17.55ZM15.60 17.55L15.22 27.17A11.2 11.2 0 0 1 8.65 24.45L15.18 17.38ZM14.62 16.82L7.55 23.35A11.2 11.2 0 0 1 4.83 16.78L14.45 16.40ZM14.45 15.60L4.83 15.22A11.2 11.2 0 0 1 7.55 8.65L14.62 15.18ZM15.18 14.62L8.65 7.55A11.2 11.2 0 0 1 15.22 4.83L15.60 14.45ZM16.40 14.45L16.78 4.83A11.2 11.2 0 0 1 23.35 7.55L16.82 14.62ZM17.38 15.18L24.45 8.65A11.2 11.2 0 0 1 27.17 15.22L17.55 15.60Z"/><g fill="#fffbe6" opacity=".7"><ellipse cx="12.4" cy="10.6" rx="1" ry="1.9" transform="rotate(-30 12.4 10.6)"/><ellipse cx="21" cy="19.5" rx=".9" ry="1.7" transform="rotate(40 21 19.5)"/></g></svg>
+    <span>LEMON THEORY</span>
+    <span class="badge" id="weekBadge"></span>
+  </header>
+
+  <!-- HOME -->
+  <section id="home">
+    <h2 class="label">This week's classes</h2>
+    <div id="classList" class="class-list" role="list"></div>
+
+    <div class="hero" id="hero">
+      <div class="eyebrow" id="heroDay"></div>
+      <h1 id="heroTitle"></h1>
+      <p id="heroMeta"></p>
+      <p class="setup-note" id="heroSetup" hidden></p>
+      <p class="hero-sum" id="heroSum"></p>
+    </div>
+    <div class="flow" id="heroFlow"></div>
+
+    <div class="card">
+      <h2><label for="energy">Energy today: <output id="energyValue" for="energy">50%</output></label></h2>
+      <input class="range" type="range" id="energy" min="0" max="100" step="5" value="50">
+      <div class="range-labels"><span>Running on empty</span><span>Full tank</span></div>
+      <p class="soft small">Saved with your results, so you can see how energy in compares to effort out.</p>
+    </div>
+
+    <details class="card" id="liftCard"><summary><h2 style="display:inline">My weights</h2> <small class="soft">per hand unless noted</small></summary>
+      <div id="lifts"></div>
+    </details>
+    <div class="card">
+      <div class="row-between"><h2>What's in the gym?</h2>
+        <select id="gymPick" aria-label="Gym preset" class="mini-select"></select></div>
+      <div class="plan" id="plan" aria-live="polite"></div>
+      <details id="kitDetails"><summary>Edit equipment</summary>
+        <fieldset class="equipment"><legend>Cardio machines</legend><div class="choices">
+          <label><input type="checkbox" id="rower">Rower</label><label><input type="checkbox" id="tread">Treadmill</label>
+          <label><input type="checkbox" id="bike">Bike</label><label><input type="checkbox" id="strider">Strider / elliptical</label></div></fieldset>
+        <fieldset class="equipment"><legend>Weights &amp; floor</legend><div class="choices">
+          <label><input type="checkbox" id="db">Dumbbells</label><label><input type="checkbox" id="kb">Kettlebells</label>
+          <label><input type="checkbox" id="trx">TRX straps</label><label><input type="checkbox" id="medball">Medicine ball</label></div></fieldset>
+        <fieldset class="equipment"><legend>Benches, BOSU &amp; bands</legend><div class="choices">
+          <label><input type="checkbox" id="benchLow">Low flat bench</label><label><input type="checkbox" id="benchHigh">High flat bench</label>
+          <label><input type="checkbox" id="benchBack">Bench with back</label><label><input type="checkbox" id="bosu">BOSU</label>
+          <label><input type="checkbox" id="bandLight">Light band</label><label><input type="checkbox" id="bandMedium">Medium band</label>
+          <label><input type="checkbox" id="bandHeavy">Heavy band</label></div></fieldset>
+        <button class="btn small-btn" id="saveGym">Save as a new gym</button>
+      </details>
+      <label class="field">Tread block on<select id="treadSwap">
+        <option value="tread">Treadmill</option><option value="bike">Bike</option><option value="strider">Strider / elliptical</option></select></label>
+    </div>
+
+    <div class="card">
+      <h2>Coach in your ear</h2>
+      <label class="check"><input type="checkbox" id="voice" checked> Voice cues</label>
+      <div class="two">
+        <label class="field">Accent<select id="accent">
+          <option value="any">Best available</option><option value="AU">Australian</option><option value="GB">UK</option><option value="US">US / Canada</option><option value="ZA">South African</option></select></label>
+        <label class="field">Voice<select id="voiceSelect"><option value="">Best match</option></select></label>
+      </div>
+      <button class="btn wide" id="testVoice">Test coach</button>
+      <p class="soft small" id="coachNotice" aria-live="polite" hidden></p>
+      <label class="field">Max heart rate (for live zones, optional)<input id="maxHr" type="number" inputmode="numeric" min="120" max="230" placeholder="e.g. 185"></label>
+    </div>
+
+    <a class="btn music wide" id="musicStart" target="_blank" rel="noopener" href="https://open.spotify.com/playlist/6vDGVr652ztNWKZuHvsFvx">Play workout playlist</a>
+    <button id="full" class="btn main wide">Start class</button>
+    <button id="preview" class="btn wide preview">Try 2-minute preview</button>
+    <p class="foot">Lemon Theory original · Not affiliated with any studio</p>
+
+    <div class="card" id="historyBox" hidden>
+      <h2>Recent workouts</h2>
+      <p class="soft small" id="weekCount"></p>
+      <ul class="history" id="history"></ul>
+      <p class="soft small">Saved on this phone only.</p>
+    </div>
+  </section>
+
+  <!-- WORKOUT -->
+  <section id="session" hidden>
+    <div class="top">
+      <div>
+        <div class="section-name" id="sectionName"></div>
+        <div class="section-sub" id="sectionSub"></div>
+      </div>
+      <button class="hr" id="hrBtn" aria-label="Heart rate"><span id="hrVal">HR</span><small id="hrSub">tap</small></button>
+    </div>
+    <div class="meta-row"><span>Elapsed <strong id="elapsed">0:00</strong></span><span id="sectionLeft"></span><span class="target" id="target"></span></div>
+    <div class="rail" id="rail" aria-hidden="true"></div>
+
+    <div class="stage" id="stage">
+      <div class="phase" id="phase"></div>
+      <div class="timer" id="timer" role="timer">0:00</div>
+      <div class="tags" id="tags"></div>
+      <div id="content"></div>
+      <p class="cue" id="cue" role="button" tabindex="0" title="Tap to hear again"></p>
+      <a class="btn music wide" id="musicCool" target="_blank" rel="noopener" hidden href="https://open.spotify.com/playlist/7pGAp2tGYlTALwHhSfIKFw">Play cool-down playlist</a>
+    </div>
+    <p class="next" id="next"></p>
+    <div class="actions">
+      <button id="back" class="btn">Back</button>
+      <button id="pause" class="btn">Pause</button>
+      <button id="skip" class="btn main">Next</button>
+      <button id="end" class="btn">End</button>
+    </div>
+    <p class="soft small center" id="status" aria-live="polite"></p>
+  </section>
+
+  <!-- EXPANDED TILE -->
+  <div class="zoom" id="zoom" hidden role="dialog" aria-modal="true" aria-label="Exercise demo">
+    <div class="zoom-card">
+      <div class="zoom-art" id="zoomArt"></div>
+      <h2 id="zoomName"></h2>
+      <p class="zoom-reps" id="zoomReps"></p>
+      <p id="zoomCue"></p>
+      <button class="btn main wide" id="zoomClose">Back to block</button>
+    </div>
+  </div>
+
+  <!-- DONE -->
+  <section id="done" hidden>
+    <div class="done-hero">
+      <svg class="lemon-mark spin" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#e2b93b"/><circle cx="16" cy="16" r="13.3" fill="#fff4c2"/><path fill="#f4d34f" d="M17.55 16.40L27.17 16.78A11.2 11.2 0 0 1 24.45 23.35L17.38 16.82ZM16.82 17.38L23.35 24.45A11.2 11.2 0 0 1 16.78 27.17L16.40 17.55ZM15.60 17.55L15.22 27.17A11.2 11.2 0 0 1 8.65 24.45L15.18 17.38ZM14.62 16.82L7.55 23.35A11.2 11.2 0 0 1 4.83 16.78L14.45 16.40ZM14.45 15.60L4.83 15.22A11.2 11.2 0 0 1 7.55 8.65L14.62 15.18ZM15.18 14.62L8.65 7.55A11.2 11.2 0 0 1 15.22 4.83L15.60 14.45ZM16.40 14.45L16.78 4.83A11.2 11.2 0 0 1 23.35 7.55L16.82 14.62ZM17.38 15.18L24.45 8.65A11.2 11.2 0 0 1 27.17 15.22L17.55 15.60Z"/><g fill="#fffbe6" opacity=".7"><ellipse cx="12.4" cy="10.6" rx="1" ry="1.9" transform="rotate(-30 12.4 10.6)"/><ellipse cx="21" cy="19.5" rx=".9" ry="1.7" transform="rotate(40 21 19.5)"/></g></svg>
+      <div class="eyebrow" id="doneEyebrow">Session complete</div>
+      <h1 id="signoff">That's a wrap.</h1>
+      <p class="soft" id="summary"></p>
+    </div>
+    <form id="logForm" class="card">
+      <h2>Your results</h2>
+      <div class="ot-import">
+        <label class="btn wide" for="otShot">Fill from OT app screenshot</label>
+        <input id="otShot" type="file" accept="image/*" multiple hidden>
+        <p class="soft small" id="otStatus" aria-live="polite">Pick one or two screenshots of the workout summary. The numbers fill in below so you can check them.</p>
+      </div>
+      <label class="field">How hard did it feel?<select id="effort"><option value="">Skip</option>
+        <option value="1">1 · Very easy</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5 · Moderate</option>
+        <option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10 · Maximum</option></select></label>
+      <p class="soft small">From your heart rate app (optional). Minutes in each zone:</p>
+      <div class="zones-in">
+        <label class="z grey">Grey<input id="zGrey" type="number" inputmode="numeric" min="0"></label>
+        <label class="z blue">Blue<input id="zBlue" type="number" inputmode="numeric" min="0"></label>
+        <label class="z green">Green<input id="zGreen" type="number" inputmode="numeric" min="0"></label>
+        <label class="z orange">Orange<input id="zOrange" type="number" inputmode="numeric" min="0"></label>
+        <label class="z red">Red<input id="zRed" type="number" inputmode="numeric" min="0"></label>
+      </div>
+      <div class="two">
+        <label class="field">Avg HR<input id="avgHr" type="number" inputmode="numeric"></label>
+        <label class="field">Peak HR<input id="peakHr" type="number" inputmode="numeric"></label>
+        <label class="field">Calories<input id="cals" type="number" inputmode="numeric"></label>
+        <label class="field">Splat points<input id="splat" type="number" inputmode="numeric"></label>
+        <label class="field">Rower distance (m)<input id="rowM" type="number" inputmode="numeric"></label>
+        <label class="field">Tread distance (km)<input id="treadKm" type="number" inputmode="decimal" step="any"></label>
+      </div>
+      <label class="field">Notes<textarea id="notes" rows="2" placeholder="What felt good, what to change"></textarea></label>
+      <button type="submit" id="saveSession" class="btn main wide">Save workout</button>
+      <p class="soft small" id="savedStatus" aria-live="polite"></p>
+    </form>
+    <a class="btn music wide" target="_blank" rel="noopener" href="https://open.spotify.com/playlist/7pGAp2tGYlTALwHhSfIKFw">Play cool-down playlist</a>
+    <button id="again" class="btn wide">Back to home</button>
+  </section>
+</main>
+
+<script src="figure.js"></script>
+<script src="fig3d.js"></script>
+<script src="icons.js"></script>
+<script src="moves.js"></script>
+<script src="exercises.js"></script>
+<script src="workouts.js"></script>
+<script src="ot-reader.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
