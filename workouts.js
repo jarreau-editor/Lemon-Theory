@@ -62,7 +62,7 @@
           ]
         },
         {
-          id: '2026-W52-strength-50', title: 'Floor Strength', format: 'Floor', type: 'Strength', weight: 'heavy',
+          id: '2026-W52-strength-50', title: 'Strength 50', format: 'Floor', type: 'Strength', weight: 'heavy',
           summary: 'Floor only. Five strength blocks of 10, 8, 6 reps, then a finisher and a flexibility block.',
           source: 'Structure from your workout notes. Cues are Lemon Theory originals.',
           blocks: [

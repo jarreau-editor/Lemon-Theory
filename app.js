@@ -657,7 +657,7 @@ function renderHistory() {
     const li = document.createElement('li');
     const d = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(new Date(r.date));
     const z = r.zones ? ' · zones ' + r.zones.map(x => x == null ? '–' : x).join('/') : '';
-    li.textContent = d + ' · ' + (r.title || 'Hybrid 2S') + ' · ' + clock(r.sec) + (r.complete ? '' : ' · partial') + ' · ' + r.energy + '% energy' + (r.effort ? ' · ' + r.effort + '/10' : '') + ((r.points ?? r.splat) != null ? ' · ' + (r.points ?? r.splat) + ' points' : '') + z;
+    li.textContent = d + ' · ' + (r.title || 'Hybrid 2S') + ' · ' + clock(r.sec) + (r.complete ? '' : ' · partial') + ' · ' + r.energy + '% energy' + (r.effort ? ' · ' + r.effort + '/10' : '') + ((r.points ?? r.splat) != null ? ' · ' + (r.points ?? r.splat) + ' lemon drops' : '') + z;
     return li;
   }));
 }
@@ -680,7 +680,7 @@ let shotExtra = null;
       got += ['avgHr', 'peakHr', 'cals', 'points'].reduce((a, k) => a + (set(k, data[k]) ? 1 : 0), 0);
       shotExtra = (data.duration || data.km != null || data.steps != null) ? { duration: data.duration || null, km: data.km ?? null, steps: data.steps ?? null, type: data.type || null } : shotExtra;
       const extra = shotExtra ? [shotExtra.duration && 'App time ' + shotExtra.duration, shotExtra.km != null && shotExtra.km + ' km', shotExtra.steps != null && shotExtra.steps + ' steps'].filter(Boolean).join(' · ') : '';
-      const missing = ['zones', 'avgHr', 'peakHr', 'cals', 'points'].filter(k => data[k] == null).map(k => ({ zones: 'zone minutes', avgHr: 'avg HR', peakHr: 'peak HR', cals: 'calories', points: 'bonus points' })[k]);
+      const missing = ['zones', 'avgHr', 'peakHr', 'cals', 'points'].filter(k => data[k] == null).map(k => ({ zones: 'zone minutes', avgHr: 'avg HR', peakHr: 'peak HR', cals: 'calories', points: 'lemon drops' })[k]);
       st.textContent = got ? 'Filled in from your screenshot. Check the highlighted numbers.' + (extra ? ' ' + extra + '.' : '') + (missing.length ? ' Not found: ' + missing.join(', ') + '. Add another screenshot or type them.' : '')
         : 'I couldn’t find the numbers in that picture. Try the workout summary screen, or type them in.';
     } catch (e) {

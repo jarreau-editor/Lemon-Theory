@@ -14,7 +14,7 @@
     const all = lines.join('\n');
     const dur = all.match(/Duration\s*[-–:]?\s*(\d{1,2}:\d{2}(?::\d{2})?)/i);
     if (dur) out.duration = dur[1];
-    const type = all.match(/([A-Z][A-Z0-9 ]{2,30}WORKOUT)/);
+    const type = all.match(/([A-Z][A-Z0-9 ]{2,30}WORKOUT|ORANGE\s*\d+G?|TREAD\s*50|STRENGTH\s*50|DRI-?TRI|ORANGE\s*60)/);
     if (type) out.type = type[1].replace(/\s+/g, ' ').trim();
     // zone minutes: the line of 5 whole numbers just above "MINUTES / ZONE"
     const zi = lines.findIndex(l => /MINUTES\s*\/?\s*ZONE/i.test(l));
