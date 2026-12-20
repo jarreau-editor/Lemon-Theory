@@ -174,7 +174,7 @@ function resolveEx(id, kit) {
   const x = window.LTExercises[id];
   if (!x) return { name: id, move: 'rest', cue: '', side: false };
   const o = x.options.find(o => o.needs.every(n => has(kit, n))) || x.options[x.options.length - 1];
-  return { name: o.name, move: o.move, cue: o.cue, side: o.side != null ? o.side : !!x.side, needs: o.needs };
+  return { id, name: o.name, move: o.move, cue: o.cue, side: o.side != null ? o.side : !!x.side, needs: o.needs };
 }
 
 const WEIGHT = { heavy: 'Go heavy', lightMedium: 'Light to medium weights', mediumFast: 'Medium weights, move fast', bodyweight: 'Bodyweight' };
@@ -622,17 +622,37 @@ $('logForm').onsubmit = e => {
     date: new Date().toISOString(), energy: energyAtStart, sec: Math.round(spentBefore), complete: session.complete,
     effort: num('effort'), classId: selected.id, title: selected.title + ' · ' + selected.format, cardio: STATION[resolveStation('tread', currentKit())].name,
     ot: otExtra, zones: zones.some(z => z != null) ? zones : null, avgHr: num('avgHr'), peakHr: num('peakHr'), cals: num('cals'), splat: num('splat'),
-    rowM: num('rowM'), treadKm: num('treadKm'), notes: $('notes').value.trim() || null,
+    muscles: musclesWorked(segs, idx), rowM: num('rowM'), treadKm: num('treadKm'), notes: $('notes').value.trim() || null,
     distance: num('treadKm'), unit: 'km'
   };
   if (store.set(LOG_KEY, [row, ...getLog()].slice(0, 200))) { $('saveSession').disabled = true; $('savedStatus').textContent = 'Saved on this phone.'; renderHistory(); }
   else $('savedStatus').textContent = 'This browser couldn’t save the log.';
 };
+// Muscles worked: each work block reached counts once for every muscle its moves hit.
+function musclesWorked(segsArr, upto) {
+  const M = (window.LTMuscles || {}).MAP || {}; const out = {}; const seen = new Set();
+  segsArr.slice(0, upto + 1).forEach(s => {
+    if (!(s.kind === 'floor' || (s.kind === 'timed' && !s.rest)) || s.skind === 'warmup' || s.skind === 'cooldown') return;
+    const key = s.block; if (seen.has(key)) return; seen.add(key);
+    const hit = new Set(); (s.grid || []).forEach(g => (M[g.id || g.ex] || []).forEach(m => hit.add(m)));
+    hit.forEach(m => { out[m] = (out[m] || 0) + 1; });
+  });
+  return out;
+}
+function coverageText(log, days) {
+  const N = (window.LTMuscles || {}).NAMES || {}; const since = Date.now() - days * 864e5; const tot = {};
+  log.filter(r => new Date(r.date).getTime() > since && r.muscles).forEach(r => Object.entries(r.muscles).forEach(([m, n]) => { tot[m] = (tot[m] || 0) + n; }));
+  if (!Object.keys(tot).length) return '';
+  const worked = Object.entries(tot).sort((a, b) => b[1] - a[1]).map(([m, n]) => N[m] + ' ' + n);
+  const missed = Object.keys(N).filter(m => !tot[m]).map(m => N[m]);
+  return 'Last ' + days + ' days, blocks per muscle: ' + worked.join(' · ') + (missed.length ? '. Not yet: ' + missed.join(', ') + '.' : '. Every group covered.');
+}
 function renderHistory() {
   const log = getLog(); $('historyBox').hidden = !log.length; if (!log.length) return;
   const weekAgo = Date.now() - 7 * 864e5;
   const n = log.filter(r => new Date(r.date).getTime() > weekAgo).length;
   $('weekCount').textContent = n + (n === 1 ? ' class' : ' classes') + ' in the last 7 days.';
+  const cov = coverageText(log, 30); $('coverage').hidden = !cov; $('coverage').textContent = cov;
   $('history').replaceChildren(...log.slice(0, 6).map(r => {
     const li = document.createElement('li');
     const d = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(new Date(r.date));
