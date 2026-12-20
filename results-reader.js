@@ -1,4 +1,4 @@
-// Lemon Theory: read results from a screenshot of the heart rate app's workout summary.
+// Lemon Theory: read results from a screenshot of a heart rate app's workout summary.
 // Text recognition runs on the phone (Tesseract, loaded only when used). Nothing is uploaded.
 (function (root) {
   const LIB = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
@@ -14,7 +14,7 @@
     const all = lines.join('\n');
     const dur = all.match(/Duration\s*[-–:]?\s*(\d{1,2}:\d{2}(?::\d{2})?)/i);
     if (dur) out.duration = dur[1];
-    const type = all.match(/([A-Z][A-Z0-9 ]{2,30}WORKOUT|ORANGE\s*\d+G?|TREAD\s*50|STRENGTH\s*50|DRI-?TRI|ORANGE\s*60)/);
+    const type = all.match(/([A-Z][A-Z0-9 ]{2,30}WORKOUT)/);
     if (type) out.type = type[1].replace(/\s+/g, ' ').trim();
     // zone minutes: the line of 5 whole numbers just above "MINUTES / ZONE"
     const zi = lines.findIndex(l => /MINUTES\s*\/?\s*ZONE/i.test(l));
@@ -24,15 +24,15 @@
         if (n.length >= 5) { out.zones = n.slice(-5); break; }
       }
     }
-    // calories and splat points sit at the end of the line with the start time
+    // calories and points sit at the end of the line with the start time
     const cs = all.match(/\d{1,2}:\d{2}\s*[AP]\.?\s*M\.?\s+(\d{2,4})\s+(\d{1,3})\b/i);
-    if (cs) { out.cals = +cs[1]; out.splat = +cs[2]; }
+    if (cs) { out.cals = +cs[1]; out.points = +cs[2]; }
     else if (dur) {
       const di = lines.findIndex(l => /Duration/i.test(l));
-      for (let k = di - 1; k >= Math.max(0, di - 3); k--) { const m = lines[k].match(/(\d{2,4})\s+(\d{1,3})\s*$/); if (m) { out.cals = +m[1]; out.splat = +m[2]; break; } }
+      for (let k = di - 1; k >= Math.max(0, di - 3); k--) { const m = lines[k].match(/(\d{2,4})\s+(\d{1,3})\s*$/); if (m) { out.cals = +m[1]; out.points = +m[2]; break; } }
     }
     // the stats row: a line of labels with the numbers on the line above
-    const KEYS = [['avgHr', /Avg\.?\s*HR/i], ['peakHr', /(Peak|Max)\.?\s*HR/i], ['km', /Kilomet|\bkm\b/i], ['miles', /\bMiles?\b/i], ['steps', /Steps/i], ['cals', /Calories|\bCal\b/i], ['splat', /Splat/i]];
+    const KEYS = [['avgHr', /Avg\.?\s*HR/i], ['peakHr', /(Peak|Max)\.?\s*HR/i], ['km', /Kilomet|\bkm\b/i], ['miles', /\bMiles?\b/i], ['steps', /Steps/i], ['cals', /Calories|\bCal\b/i]];
     lines.forEach((l, i) => {
       const found = KEYS.map(([k, re]) => { const m = l.match(re); return m ? [k, m.index] : null; }).filter(Boolean).sort((a, b) => a[1] - b[1]);
       if (!found.length || i === 0) return;
@@ -48,7 +48,7 @@
     if (out.peakHr != null && (out.peakHr < 40 || out.peakHr > 240)) delete out.peakHr;
     if (out.zones && out.zones.reduce((a, b) => a + b, 0) > 240) delete out.zones;
     if (out.cals != null && (out.cals < 20 || out.cals > 3000)) delete out.cals;
-    if (out.splat != null && out.splat > 120) delete out.splat;
+    if (out.points != null && out.points > 120) delete out.points;
     return out;
   }
 
@@ -74,5 +74,5 @@
   }
 
   const api = { parse, read };
-  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.LTOTReader = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.LTResultsReader = api;
 })(typeof window !== 'undefined' ? window : globalThis);

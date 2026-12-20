@@ -67,7 +67,7 @@ const allClasses = week ? week.classes : [];
 let selected = allClasses.find(c => c.id === prefs.classId) || allClasses[0];
 $('weekBadge').textContent = week ? 'WEEK OF ' + new Date(week.weekOf + 'T12:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' }).toUpperCase() : '';
 
-// Floor block layout, drawn like the class screens: format bar, moves (with Rest pills for work and rest), rounds bar, bonus box.
+// Floor block layout, drawn as clear block screens: format bar, moves (with Rest pills for work and rest), rounds bar, bonus box.
 function styleOf(b) {
   if (b.style) return b.style;
   const t = ((b.label || '') + ' ' + (b.format || '')).toLowerCase();
@@ -444,7 +444,7 @@ function finish(complete) {
   $('signoff').textContent = lines[Math.floor(Math.random() * lines.length)];
   const workBlocks = new Set(segs.slice(0, idx + 1).filter(x => x.kind === 'floor' || x.kind === 'cardio' || x.kind === 'timed').map(x => x.block)).size;
   $('summary').textContent = selected.title + ' · ' + selected.format + ' · ' + clock(spentBefore) + (fullMode ? ' · ' + workBlocks + ' blocks · started at ' + energyAtStart + '% energy' : ' · preview');
-  $('logForm').reset(); $('saveSession').disabled = false; $('savedStatus').textContent = ''; otExtra = null; document.querySelectorAll('#logForm .filled').forEach(x => x.classList.remove('filled')); $('otStatus').textContent = 'Pick one or two screenshots of the workout summary. The numbers fill in below so you can check them.';
+  $('logForm').reset(); $('saveSession').disabled = false; $('savedStatus').textContent = ''; shotExtra = null; document.querySelectorAll('#logForm .filled').forEach(x => x.classList.remove('filled')); $('shotStatus').textContent = 'Pick one or two screenshots of the workout summary. The numbers fill in below so you can check them.';
   $('logForm').hidden = !fullMode || spentBefore < 30;
   // prefill from live heart rate if it was connected
   if (hr.n) {
@@ -621,7 +621,7 @@ $('logForm').onsubmit = e => {
   const row = {
     date: new Date().toISOString(), energy: energyAtStart, sec: Math.round(spentBefore), complete: session.complete,
     effort: num('effort'), classId: selected.id, title: selected.title + ' · ' + selected.format, cardio: STATION[resolveStation('tread', currentKit())].name,
-    ot: otExtra, zones: zones.some(z => z != null) ? zones : null, avgHr: num('avgHr'), peakHr: num('peakHr'), cals: num('cals'), splat: num('splat'),
+    appResults: shotExtra, zones: zones.some(z => z != null) ? zones : null, avgHr: num('avgHr'), peakHr: num('peakHr'), cals: num('cals'), points: num('points'),
     muscles: musclesWorked(segs, idx), rowM: num('rowM'), treadKm: num('treadKm'), notes: $('notes').value.trim() || null,
     distance: num('treadKm'), unit: 'km'
   };
@@ -657,7 +657,7 @@ function renderHistory() {
     const li = document.createElement('li');
     const d = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(new Date(r.date));
     const z = r.zones ? ' · zones ' + r.zones.map(x => x == null ? '–' : x).join('/') : '';
-    li.textContent = d + ' · ' + (r.title || 'Hybrid 2G') + ' · ' + clock(r.sec) + (r.complete ? '' : ' · partial') + ' · ' + r.energy + '% energy' + (r.effort ? ' · ' + r.effort + '/10' : '') + (r.splat != null ? ' · ' + r.splat + ' splats' : '') + z;
+    li.textContent = d + ' · ' + (r.title || 'Hybrid 2S') + ' · ' + clock(r.sec) + (r.complete ? '' : ' · partial') + ' · ' + r.energy + '% energy' + (r.effort ? ' · ' + r.effort + '/10' : '') + ((r.points ?? r.splat) != null ? ' · ' + (r.points ?? r.splat) + ' points' : '') + z;
     return li;
   }));
 }
@@ -665,22 +665,22 @@ function renderHistory() {
 renderGymPick();
 renderHome();
 
-// ---- fill results from a screenshot of the OT app ----
-let otExtra = null;
+// ---- fill results from a screenshot of a heart rate app ----
+let shotExtra = null;
 (function () {
-  const inp = $('otShot'); if (!inp) return;
+  const inp = $('resultsShot'); if (!inp) return;
   inp.addEventListener('change', async () => {
     const files = [...inp.files]; inp.value = ''; if (!files.length) return;
-    const st = $('otStatus'); st.textContent = 'Reading your screenshot…';
+    const st = $('shotStatus'); st.textContent = 'Reading your screenshot…';
     try {
-      const { data } = await LTOTReader.read(files, m => { st.textContent = m; });
+      const { data } = await LTResultsReader.read(files, m => { st.textContent = m; });
       const set = (id, v) => { if (v == null) return false; const el = $(id); el.value = v; el.classList.add('filled'); return true; };
       let got = 0;
       if (data.zones) ['zGrey', 'zBlue', 'zGreen', 'zOrange', 'zRed'].forEach((id, i) => { got += set(id, data.zones[i]) ? 1 : 0; });
-      got += ['avgHr', 'peakHr', 'cals', 'splat'].reduce((a, k) => a + (set(k, data[k]) ? 1 : 0), 0);
-      otExtra = (data.duration || data.km != null || data.steps != null) ? { duration: data.duration || null, km: data.km ?? null, steps: data.steps ?? null, type: data.type || null } : otExtra;
-      const extra = otExtra ? [otExtra.duration && 'OT time ' + otExtra.duration, otExtra.km != null && otExtra.km + ' km', otExtra.steps != null && otExtra.steps + ' steps'].filter(Boolean).join(' · ') : '';
-      const missing = ['zones', 'avgHr', 'peakHr', 'cals', 'splat'].filter(k => data[k] == null).map(k => ({ zones: 'zone minutes', avgHr: 'avg HR', peakHr: 'peak HR', cals: 'calories', splat: 'splat points' })[k]);
+      got += ['avgHr', 'peakHr', 'cals', 'points'].reduce((a, k) => a + (set(k, data[k]) ? 1 : 0), 0);
+      shotExtra = (data.duration || data.km != null || data.steps != null) ? { duration: data.duration || null, km: data.km ?? null, steps: data.steps ?? null, type: data.type || null } : shotExtra;
+      const extra = shotExtra ? [shotExtra.duration && 'App time ' + shotExtra.duration, shotExtra.km != null && shotExtra.km + ' km', shotExtra.steps != null && shotExtra.steps + ' steps'].filter(Boolean).join(' · ') : '';
+      const missing = ['zones', 'avgHr', 'peakHr', 'cals', 'points'].filter(k => data[k] == null).map(k => ({ zones: 'zone minutes', avgHr: 'avg HR', peakHr: 'peak HR', cals: 'calories', points: 'bonus points' })[k]);
       st.textContent = got ? 'Filled in from your screenshot. Check the highlighted numbers.' + (extra ? ' ' + extra + '.' : '') + (missing.length ? ' Not found: ' + missing.join(', ') + '. Add another screenshot or type them.' : '')
         : 'I couldn’t find the numbers in that picture. Try the workout summary screen, or type them in.';
     } catch (e) {

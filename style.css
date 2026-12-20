@@ -158,11 +158,11 @@ input[type=checkbox]{accent-color:var(--lemon);width:20px;height:20px;flex:none}
 .preview-head .mini-bottle svg{width:100%;height:100%}
 canvas.fig3d{width:100%;height:100%;display:block}
 @media (prefers-reduced-motion: reduce){.lt-arrow i,.lt-water{animation:none}}
-.ot-import{margin:4px 0 12px}
-.ot-import .btn{display:block;text-align:center;cursor:pointer}
+.shot-import{margin:4px 0 12px}
+.shot-import .btn{display:block;text-align:center;cursor:pointer}
 .filled{outline:2px solid #ebd176;outline-offset:1px}
 
-/* floor block layout like the class screens */
+/* floor block layout */
 .fmt-bar{background:var(--orange);color:#1a1209;font-weight:850;font-size:17px;text-transform:uppercase;letter-spacing:.02em;text-align:center;border-radius:10px;padding:6px 10px;margin-bottom:8px}
 .tile-wrap{display:flex;flex-direction:column;align-items:stretch}
 .tile-wrap .tile{flex:1}
@@ -174,7 +174,7 @@ canvas.fig3d{width:100%;height:100%;display:block}
 .rdot.on{background:var(--lemon);border-color:var(--lemon)}
 .note-box{margin-top:10px;background:#dfe3df;color:#151915;font-weight:750;font-size:16px;border-radius:10px;padding:8px 12px;text-align:center}
 
-/* type: bold condensed caps, like the class screens */
+/* type: bold condensed caps */
 body{font-family:'Barlow Condensed',system-ui,sans-serif;text-transform:uppercase;letter-spacing:.01em;font-weight:500}
 input,textarea,select{text-transform:none;font-family:system-ui,sans-serif}
 h1,h2,.section-name,.timer,.change-big,.fmt-bar,.rest-pill,.rounds-bar,.tile .reps,.preview-head,.next-up-title,.splash-quote{font-weight:800;font-style:italic}

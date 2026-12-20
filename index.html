@@ -148,10 +148,10 @@
     </div>
     <form id="logForm" class="card">
       <h2>Your results</h2>
-      <div class="ot-import">
-        <label class="btn wide" for="otShot">Fill from OT app screenshot</label>
-        <input id="otShot" type="file" accept="image/*" multiple hidden>
-        <p class="soft small" id="otStatus" aria-live="polite">Pick one or two screenshots of the workout summary. The numbers fill in below so you can check them.</p>
+      <div class="shot-import">
+        <label class="btn wide" for="resultsShot">Fill from heart rate app screenshot</label>
+        <input id="resultsShot" type="file" accept="image/*" multiple hidden>
+        <p class="soft small" id="shotStatus" aria-live="polite">Pick one or two screenshots of the workout summary. The numbers fill in below so you can check them.</p>
       </div>
       <label class="field">How hard did it feel?<select id="effort"><option value="">Skip</option>
         <option value="1">1 · Very easy</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5 · Moderate</option>
@@ -168,7 +168,7 @@
         <label class="field">Avg HR<input id="avgHr" type="number" inputmode="numeric"></label>
         <label class="field">Peak HR<input id="peakHr" type="number" inputmode="numeric"></label>
         <label class="field">Calories<input id="cals" type="number" inputmode="numeric"></label>
-        <label class="field">Splat points<input id="splat" type="number" inputmode="numeric"></label>
+        <label class="field">Bonus points<input id="points" type="number" inputmode="numeric"></label>
         <label class="field">Rower distance (m)<input id="rowM" type="number" inputmode="numeric"></label>
         <label class="field">Tread distance (km)<input id="treadKm" type="number" inputmode="decimal" step="any"></label>
       </div>
@@ -187,7 +187,7 @@
 <script src="moves.js"></script>
 <script src="exercises.js"></script>
 <script src="workouts.js"></script>
-<script src="ot-reader.js"></script>
+<script src="results-reader.js"></script>
 <script src="quotes.js"></script>
 <script src="muscles.js"></script>
 <script src="app.js"></script>

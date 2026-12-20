@@ -39,7 +39,7 @@
     'Grit beats\ngood intentions.',
     'Show up.\nSweat.\nRepeat.',
     'This hour\nis for you.',
-    'Earn your\nsplat points.',
+    'Leave nothing\non the floor.',
     'A little better\nevery week.',
     'Your only competition\nis last week’s you.',
     'Doubt less.\nLift more.',

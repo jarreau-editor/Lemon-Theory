@@ -1,7 +1,7 @@
 /* Lemon Theory weekly workouts. This is the only file that changes each week.
    Add a new week to the top of LTWeeks; older weeks stay as the archive.
 
-   Class fields: id, title, format ('2G', '3G', 'Floor', 'Tornado', 'Benchmark'...),
+   Class fields: id, title, format ('2S' = 2 stations, '3S', 'Floor', 'Tornado', 'Benchmark'...),
    type ('ESP', 'Strength', 'Endurance', 'Power'), weight (default floor weight
    guidance: 'heavy', 'lightMedium', 'mediumFast', 'bodyweight'), source (where the
    structure came from), blocks.
@@ -22,12 +22,12 @@
   const weeks = [
     {
       weekOf: '2026-12-21',
-      note: 'First week in the new app. An ESP class from a community-rated template, a floor strength class from your class screens, and the original Hybrid 2G.',
+      note: 'First week in the new app. An ESP class adapted from a community-shared breakdown, a floor strength class from your notes, and the original Hybrid 2S.',
       classes: [
         {
-          id: '2026-W52-esp-2g', title: 'ESP', format: '2G', type: 'ESP', weight: 'mediumFast',
+          id: '2026-W52-esp-2g', title: 'ESP', format: '2S', type: 'ESP', weight: 'mediumFast',
           summary: 'Endurance, strength, then power on the floor with rower work. Tread block finishes with hills and all-outs.',
-          source: 'Floor blocks adapted from a member-shared Orange Hybrid 2G ESP post (Reddit, Dec 2026). Tread block is a Lemon Theory original.',
+          source: 'Floor blocks adapted from a community-shared class breakdown (Dec 2026). Tread block is a Lemon Theory original.',
           blocks: [
             { type: 'cardio', section: 'Warm-up', station: 'row', steps: [
               { sec: 180, effort: 'easy', cue: 'Welcome to Lemon Theory. ESP today: endurance, strength, then power. Start easy on the rower.' },
@@ -62,9 +62,9 @@
           ]
         },
         {
-          id: '2026-W52-strength-50', title: 'Strength 50', format: 'Floor', type: 'Strength', weight: 'heavy',
+          id: '2026-W52-strength-50', title: 'Floor Strength', format: 'Floor', type: 'Strength', weight: 'heavy',
           summary: 'Floor only. Five strength blocks of 10, 8, 6 reps, then a finisher and a flexibility block.',
-          source: 'Structure from the class screens you shared (white floor block screens). Cues are Lemon Theory originals.',
+          source: 'Structure from your workout notes. Cues are Lemon Theory originals.',
           blocks: [
             { type: 'floor', section: 'Warm-up', label: 'Dynamic warm-up', sec: 420, format: 'Repeat until time is called', weight: 'bodyweight', items: [
               { ex: 'hipRotation', reps: '5', unit: 'each' }, { ex: 'bearLift', reps: '10', unit: 'total' },
@@ -92,7 +92,7 @@
           ]
         },
         {
-          id: 'classic-hybrid-2g', title: 'Hybrid 2G', format: '2G', type: 'Classic', weight: 'heavy',
+          id: 'classic-hybrid-2g', title: 'Hybrid 2S', format: '2S', type: 'Classic', weight: 'heavy',
           summary: 'The original Lemon Theory class: three floor pairs, three tread blocks, and a tread finisher.',
           source: 'The original Lemon Theory workout from the ChatGPT version, finishing on the tread with an all-out and a finish screen.',
           blocks: [
