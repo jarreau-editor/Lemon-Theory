@@ -679,6 +679,7 @@ function renderHistory() {
   const n = log.filter(r => new Date(r.date).getTime() > weekAgo).length;
   $('weekCount').textContent = n + (n === 1 ? ' class' : ' classes') + ' in the last 7 days.';
   const cov = coverageText(log, 30); $('coverage').hidden = !cov; $('coverage').textContent = cov;
+  $('shareLatest').onclick = () => shareRow(log[0], $('shareLatestStatus'));
   $('history').replaceChildren(...log.slice(0, 6).map(r => {
     const li = document.createElement('li');
     const d = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(new Date(r.date));
@@ -721,5 +722,20 @@ let shotExtra = null;
 })();
 
 // Offline support when the app runs on its own site (the Claude page does not allow this, so failures are ignored).
-try { if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude\.ai|claudeusercontent/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* not available here */ }
+const APP_VERSION = 'Dec 22b';
+if ($('appVersion')) $('appVersion').textContent = 'App version ' + APP_VERSION + '.';
+// Installed app: check for updates on each open, and reload once onto a new version while on the home screen.
+try {
+  if ('serviceWorker' in navigator && location.protocol === 'https:' && !/claude\.ai|claudeusercontent/.test(location.hostname)) {
+    const hadController = !!navigator.serviceWorker.controller; let reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || reloaded) return;
+      const onHome = !$('home').hidden;
+      if (onHome) { reloaded = true; location.reload(); }
+    });
+    navigator.serviceWorker.register('sw.js').then(reg => {
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+    }).catch(() => {});
+  }
+} catch (e) { /* not available here */ }
 }
