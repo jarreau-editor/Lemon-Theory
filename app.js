@@ -444,7 +444,7 @@ function finish(complete) {
   $('signoff').textContent = lines[Math.floor(Math.random() * lines.length)];
   const workBlocks = new Set(segs.slice(0, idx + 1).filter(x => x.kind === 'floor' || x.kind === 'cardio' || x.kind === 'timed').map(x => x.block)).size;
   $('summary').textContent = selected.title + ' · ' + selected.format + ' · ' + clock(spentBefore) + (fullMode ? ' · ' + workBlocks + ' blocks · started at ' + energyAtStart + '% energy' : ' · preview');
-  $('logForm').reset(); $('saveSession').disabled = false; $('savedStatus').textContent = ''; shotExtra = null; document.querySelectorAll('#logForm .filled').forEach(x => x.classList.remove('filled')); $('shotStatus').textContent = 'Pick one or two screenshots of the workout summary. The numbers fill in below so you can check them.';
+  $('logForm').reset(); $('saveSession').disabled = false; $('savedStatus').textContent = ''; $('shareSession').hidden = true; shotExtra = null; document.querySelectorAll('#logForm .filled').forEach(x => x.classList.remove('filled')); $('shotStatus').textContent = 'Pick one or two screenshots of the workout summary. The numbers fill in below so you can check them.';
   $('logForm').hidden = !fullMode || spentBefore < 30;
   // prefill from live heart rate if it was connected
   if (hr.n) {
@@ -625,7 +625,7 @@ $('logForm').onsubmit = e => {
     muscles: musclesWorked(segs, idx), rowM: num('rowM'), treadKm: num('treadKm'), notes: $('notes').value.trim() || null,
     distance: num('treadKm'), unit: 'km'
   };
-  if (store.set(LOG_KEY, [row, ...getLog()].slice(0, 200))) { $('saveSession').disabled = true; $('savedStatus').textContent = 'Saved on this phone.'; renderHistory(); }
+  if (store.set(LOG_KEY, [row, ...getLog()].slice(0, 200))) { $('saveSession').disabled = true; $('savedStatus').textContent = 'Saved on this phone.'; renderHistory(); $('shareSession').hidden = false; $('shareSession').onclick = () => shareRow(row, $('savedStatus')); }
   else $('savedStatus').textContent = 'This browser couldn’t save the log.';
 };
 // Muscles worked: each work block reached counts once for every muscle its moves hit.
@@ -647,6 +647,32 @@ function coverageText(log, days) {
   const missed = Object.keys(N).filter(m => !tot[m]).map(m => N[m]);
   return 'Last ' + days + ' days, blocks per muscle: ' + worked.join(' · ') + (missed.length ? '. Not yet: ' + missed.join(', ') + '.' : '. Every group covered.');
 }
+// ---- share a workout: one tap sends a plain-text summary (Android share sheet, else copy) ----
+function shareText(r) {
+  const N = (window.LTMuscles || {}).NAMES || {};
+  const d = new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(r.date));
+  const L = ['Lemon Theory workout', d, (r.title || 'Workout') + ', ' + clock(r.sec) + (r.complete ? '' : ' (partial)')];
+  const stats = [r.energy != null && 'energy ' + r.energy + '%', r.effort && 'effort ' + r.effort + '/10', r.avgHr && 'avg HR ' + r.avgHr, r.peakHr && 'peak HR ' + r.peakHr,
+    r.cals && r.cals + ' cal', (r.points ?? r.splat) != null && (r.points ?? r.splat) + ' lemon drops'].filter(Boolean);
+  if (stats.length) L.push(stats.join(' · '));
+  if (r.zones) L.push('Zone minutes (grey/blue/green/orange/red): ' + r.zones.map(x => x == null ? '–' : x).join('/'));
+  const dist = [r.rowM != null && 'row ' + r.rowM + ' m', r.treadKm != null && 'tread ' + r.treadKm + ' km'].filter(Boolean);
+  if (dist.length) L.push(dist.join(' · '));
+  if (r.muscles && Object.keys(r.muscles).length) L.push('Muscles: ' + Object.keys(r.muscles).map(m => N[m] || m).join(', '));
+  L.push('Notes: ' + (r.notes || 'none'));
+  return L.join('\n');
+}
+async function shareRow(r, statusEl) {
+  const text = shareText(r);
+  const say = m => { if (statusEl) statusEl.textContent = m; };
+  if (navigator.share) {
+    try { await navigator.share({ title: 'Lemon Theory workout', text }); say('Shared.'); return; }
+    catch (err) { if (err && err.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(text); say('Copied. Paste it in your chat with Claude.'); return; } catch (err) {}
+  const ta = document.createElement('textarea'); ta.value = text; ta.rows = 8; ta.readOnly = true; ta.className = 'share-text';
+  if (statusEl) { statusEl.replaceChildren('Copy this and paste it in your chat with Claude:', ta); ta.focus(); ta.select(); }
+}
 function renderHistory() {
   const log = getLog(); $('historyBox').hidden = !log.length; if (!log.length) return;
   const weekAgo = Date.now() - 7 * 864e5;
@@ -657,7 +683,12 @@ function renderHistory() {
     const li = document.createElement('li');
     const d = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(new Date(r.date));
     const z = r.zones ? ' · zones ' + r.zones.map(x => x == null ? '–' : x).join('/') : '';
-    li.textContent = d + ' · ' + (r.title || 'Hybrid 2S') + ' · ' + clock(r.sec) + (r.complete ? '' : ' · partial') + ' · ' + r.energy + '% energy' + (r.effort ? ' · ' + r.effort + '/10' : '') + ((r.points ?? r.splat) != null ? ' · ' + (r.points ?? r.splat) + ' lemon drops' : '') + z;
+    const line = document.createElement('div'); li.append(line);
+    line.textContent = d + ' · ' + (r.title || 'Hybrid 2S') + ' · ' + clock(r.sec) + (r.complete ? '' : ' · partial') + ' · ' + r.energy + '% energy' + (r.effort ? ' · ' + r.effort + '/10' : '') + ((r.points ?? r.splat) != null ? ' · ' + (r.points ?? r.splat) + ' lemon drops' : '') + z;
+    if (r.notes) { const n = document.createElement('div'); n.className = 'soft small'; n.textContent = 'Notes: ' + r.notes; li.append(n); }
+    const st = document.createElement('div'); st.className = 'soft small';
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn small-btn share-btn'; b.textContent = 'Share with Claude';
+    b.onclick = () => shareRow(r, st); li.append(b, st);
     return li;
   }));
 }

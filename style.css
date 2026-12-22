@@ -236,3 +236,7 @@ h1,h2,.section-name,.timer,.change-big,.fmt-bar,.rest-pill,.rounds-bar,.tile .re
 .lift-row span small{display:block;color:var(--soft);font-weight:600;font-size:12px}
 .lift-in{width:92px;background:#151a14;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:6px 8px;font-size:16px;text-align:center}
 .lift-row b{font-size:13px;color:var(--soft)}
+
+.share-btn{display:inline-block;margin-top:6px;padding:6px 14px}
+.share-text{width:100%;margin-top:6px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px;font:inherit;font-size:14px;text-transform:none}
+.history li{list-style:none;margin-left:-18px;padding:8px 0;border-bottom:1px solid var(--line)}
