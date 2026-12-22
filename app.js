@@ -325,6 +325,8 @@ function say(text, opts = {}) {
   if (!text || !prefs.voice || !speech || !window.SpeechSynthesisUtterance) return;
   if (opts.urgent) { if (speech.speaking && !speakingUrgent) return; speech.cancel(); }
   else if (opts.replace) speech.cancel();
+  // Some voices read "rep." as "representative": drop the full stop after rep or reps.
+  text = String(text).replace(/\b([Rr]eps?)\.(?=\s|$)/g, '$1,');
   const u = new SpeechSynthesisUtterance(text);
   const chosen = voices.find(v => v.voiceURI === prefs.voiceURI) || voices[0];
   if (chosen) { u.voice = chosen; u.lang = chosen.lang; } else u.lang = 'en-CA';
@@ -381,6 +383,7 @@ function cardioHint(s, spoken) {
 
 /* ---------- Session engine ---------- */
 let segs = [], idx = 0, remain = 0, until = 0, paused = false, timerHandle = 0, fullMode = false, spentBefore = 0;
+let wallSec = 0;
 let calls = new Set(), wake = null, roundsDone = 0, startedAt = 0, energyAtStart = 50, skipped = false;
 const hr = { bpm: 0, zoneSec: { grey: 0, blue: 0, green: 0, orange: 0, red: 0 }, peak: 0, sum: 0, n: 0, last: 0 };
 
@@ -448,12 +451,13 @@ function finish(complete) {
   clearInterval(timerHandle); speech?.cancel(); keepAwake(false); Fig.setPaused(false);
   const s = segs[idx]; if (s && !complete) spentBefore += s.sec - leftNow();
   const finishedAll = complete && !skipped;
+  wallSec = startedAt ? Math.round((Date.now() - startedAt) / 1000) : Math.round(spentBefore);
   $('session').hidden = true; $('done').hidden = false; window.scrollTo(0, 0);
   $('doneEyebrow').textContent = finishedAll ? 'Session complete' : 'Session ended';
   const lines = ['That’s a wrap.', 'Lemon squeezed.', 'Next rep done. All of them.', 'Strong work today.', 'That’s the class. Go hydrate.'];
   $('signoff').textContent = lines[Math.floor(Math.random() * lines.length)];
   const workBlocks = new Set(segs.slice(0, idx + 1).filter(x => x.kind === 'floor' || x.kind === 'cardio' || x.kind === 'timed').map(x => x.block)).size;
-  $('summary').textContent = selected.title + ' · ' + selected.format + ' · ' + clock(spentBefore) + (fullMode ? ' · ' + workBlocks + ' blocks · started at ' + energyAtStart + '% energy' : ' · preview');
+  $('summary').textContent = selected.title + ' · ' + selected.format + ' · ' + clock(fullMode ? wallSec : spentBefore) + (fullMode ? ' · ' + workBlocks + ' blocks · started at ' + energyAtStart + '% energy' : ' · preview');
   $('logForm').reset(); $('saveSession').disabled = false; $('savedStatus').textContent = ''; $('shareSession').hidden = true; shotExtra = null; document.querySelectorAll('#logForm .filled').forEach(x => x.classList.remove('filled')); $('shotStatus').textContent = 'Pick one or two screenshots of the workout summary. The numbers fill in below so you can check them.';
   $('logForm').hidden = !fullMode || spentBefore < 30;
   // prefill from live heart rate if it was connected
@@ -630,7 +634,7 @@ $('logForm').onsubmit = e => {
   const num = id => { const v = $(id).value; return v === '' ? null : Number(v); };
   const zones = ['zGrey', 'zBlue', 'zGreen', 'zOrange', 'zRed'].map(num);
   const row = {
-    date: new Date().toISOString(), energy: energyAtStart, sec: Math.round(spentBefore), complete: session.complete,
+    date: new Date().toISOString(), energy: energyAtStart, sec: wallSec || Math.round(spentBefore), classSec: Math.round(spentBefore), complete: session.complete,
     effort: num('effort'), classId: selected.id, title: selected.title + ' · ' + selected.format, cardio: STATION[resolveStation('tread', currentKit())].name,
     appResults: shotExtra, zones: zones.some(z => z != null) ? zones : null, avgHr: num('avgHr'), peakHr: num('peakHr'), cals: num('cals'), points: num('points'),
     muscles: musclesWorked(segs, idx), rowM: num('rowM'), treadKm: num('treadKm'), notes: $('notes').value.trim() || null,
@@ -733,7 +737,7 @@ let shotExtra = null;
 })();
 
 // Offline support when the app runs on its own site (the Claude page does not allow this, so failures are ignored).
-const APP_VERSION = 'Dec 22c';
+const APP_VERSION = 'Dec 22d';
 if ($('appVersion')) $('appVersion').textContent = 'App version ' + APP_VERSION + '.';
 // Installed app: check for updates on each open, and reload once onto a new version while on the home screen.
 try {

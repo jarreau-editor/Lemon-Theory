@@ -39,8 +39,26 @@
       const n = (lines[i - 1].match(/\d[\d,]*(?:\.\d+)?/g) || []).map(num);
       if (n.length < found.length) return;
       const take = n.slice(-found.length);
-      found.forEach(([k], j) => { if (out[k] == null) out[k] = take[j]; });
+      const fits = (k, v) => k === 'avgHr' || k === 'peakHr' ? v >= 40 && v <= 240 && v % 1 === 0 : k === 'steps' ? v % 1 === 0 : true;
+      found.forEach(([k], j) => { if (out[k] == null && fits(k, take[j])) out[k] = take[j]; });
     });
+    // fallback when some labels are hidden (buttons can cover them): read the number row by shape
+    // (two heart rates, then a distance with a decimal point, then steps)
+    if (out.avgHr == null || out.peakHr == null || out.steps == null || out.km == null) {
+      const li = lines.findIndex((l, i) => i > 0 && /Avg\.?\s*HR|(Peak|Max)\.?\s*HR|Steps/i.test(l));
+      if (li > 0) {
+        const toks = lines[li - 1].match(/\d[\d,]*(?:\.\d+)?/g) || [];
+        const hrs = [];
+        toks.forEach(t => {
+          const v = num(t); if (v == null) return;
+          if (/\./.test(t) && v < 100) { if (out.km == null && out.miles == null) out.km = v; }
+          else if (v >= 40 && v <= 240 && hrs.length < 2) hrs.push(v);
+          else if (v >= 100 && v < 100000 && out.steps == null) out.steps = v;
+        });
+        if (hrs.length === 2) { if (out.avgHr == null) out.avgHr = Math.min(...hrs); if (out.peakHr == null) out.peakHr = Math.max(...hrs); }
+        else if (hrs.length === 1 && out.avgHr == null) out.avgHr = hrs[0];
+      }
+    }
     if (out.miles != null && out.km == null) out.km = +(out.miles * 1.609).toFixed(2);
     delete out.miles;
     // sanity checks so a misread never fills nonsense
@@ -62,15 +80,33 @@
     });
   }
 
+  // Anything that isn't near-white becomes black, so grey, orange and red digits on a white card stand out.
+  async function highContrast(file) {
+    if (typeof createImageBitmap !== 'function' || typeof document === 'undefined') return null;
+    const bmp = await createImageBitmap(file);
+    const c = document.createElement('canvas'); c.width = bmp.width; c.height = bmp.height;
+    const ctx = c.getContext('2d'); if (!ctx) return null; ctx.drawImage(bmp, 0, 0);
+    const img = ctx.getImageData(0, 0, c.width, c.height), p = img.data;
+    for (let i = 0; i < p.length; i += 4) { const v = Math.min(p[i], p[i + 1], p[i + 2]) < 200 ? 0 : 255; p[i] = p[i + 1] = p[i + 2] = v; }
+    ctx.putImageData(img, 0, 0);
+    return c;
+  }
+
   async function read(files, onStatus) {
     const T = await loadLib();
     if (!worker) {
       onStatus && onStatus('Getting the reader ready (first time takes a few seconds)…');
       worker = await T.createWorker('eng', 1, { langPath: LANG, logger: m => { if (m.status === 'recognizing text' && onStatus) onStatus('Reading… ' + Math.round(m.progress * 100) + '%'); } });
     }
-    let text = '';
-    for (const f of files) { const r = await worker.recognize(f); text += '\n' + r.data.text; }
-    return { text, data: parse(text) };
+    let text = '', boosted = '';
+    for (const f of files) {
+      const r = await worker.recognize(f); text += '\n' + r.data.text;
+      // second pass on a high-contrast copy: pale and coloured numbers (like the zone minutes) read much better
+      try { const c = await highContrast(f); if (c) { const r2 = await worker.recognize(c); boosted += '\n' + r2.data.text; } } catch (e) { /* first pass still counts */ }
+    }
+    const data = parse(text), extra = boosted ? parse(boosted) : {};
+    Object.keys(extra).forEach(k => { if (data[k] == null) data[k] = extra[k]; });
+    return { text: text + '\n' + boosted, data };
   }
 
   const api = { parse, read };
