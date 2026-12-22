@@ -76,6 +76,9 @@
   def('floorPress', { label: 'Dumbbell floor press', anchor: 'hip', at: [104, 131], props: ['mat', 'db2'], frames: [
     { p: Object.assign({ lean: -90, sN: 88, eN: 92, sF: 86, eF: 94 }, lieLegs), d: 900, hold: 200 },
     { p: Object.assign({ lean: -90, sN: 178, eN: 0, sF: 176, eF: 0 }, lieLegs), d: 900, hold: 150 }] });
+  def('benchPress', { label: 'Dumbbell bench press', anchor: 'hip', at: [104, 105], props: ['bench', 'db2'], benchX: 58, benchW: 66, benchY: 112, frames: [
+    { p: Object.assign({ lean: -90, sN: 88, eN: 92, sF: 86, eF: 94 }, lieLegs), d: 900, hold: 200 },
+    { p: Object.assign({ lean: -90, sN: 178, eN: 0, sF: 176, eF: 0 }, lieLegs), d: 900, hold: 150 }] });
   def('dbRow', { label: 'Dumbbell row', anchor: 'ankleF', at: [112, G], props: ['db'], frames: [
     { p: { lean: 62, hF: 24, kF: 26, hN: -10, kN: 14, sN: 0, eN: 0, sF: 40, eF: 40, head: 10 }, d: 900, hold: 150 },
     { p: { lean: 62, hF: 24, kF: 26, hN: -10, kN: 14, sN: -48, eN: 96, sF: 40, eF: 40, head: 10 }, d: 900, hold: 200 }] });

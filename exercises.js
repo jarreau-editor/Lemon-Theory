@@ -46,9 +46,11 @@
 
   // Upper body
   def('press', {}, [
+    { needs: ['db', 'benchLow'], name: 'Dumbbell bench press', move: 'benchPress', cue: 'Lie back on the bench, feet planted. Lower to chest level, then press up.' },
     { needs: ['db'], name: 'Dumbbell floor press', move: 'floorPress', cue: 'Lower until your upper arms touch the floor lightly, then press up.' },
     { needs: [], name: 'Wall push-up', move: 'wallPushup', cue: 'Body long. Bend your elbows, then press the wall away.' }]);
   def('closeGripPress', {}, [
+    { needs: ['db', 'benchLow'], name: 'Close grip chest press', move: 'benchPress', cue: 'On the bench. Weights together, elbows tucked. Lower slowly and press straight up.' },
     { needs: ['db'], name: 'Close grip chest press', move: 'floorPress', cue: 'Weights together, elbows tucked. Lower slowly and press straight up.' },
     { needs: ['kb'], name: 'Kettlebell floor press', move: 'floorPress', cue: 'Elbows tucked. Lower slowly and press up.' },
     { needs: [], name: 'Push-up', move: 'pushup', cue: 'Body in one line. Drop to your knees whenever you need to.' }]);

@@ -37,6 +37,7 @@ const gyms = store.get(GYM_KEY, null) || (() => {
 function saveGyms() { store.set(GYM_KEY, gyms); const k = currentKit(); const prior = store.get(KIT_KEY, {}) || {}; store.set(KIT_KEY, Object.assign(prior, k)); }
 function currentKit() { return gyms.list[gyms.active].kit; }
 if (gyms.list.maple && !gyms.list.maple.layout) { gyms.list.maple.layout = { lightMax: 30, main: 'the green area by the TRX and rowers', heavy: 'the heavy area behind the wall' }; store.set(GYM_KEY, gyms); }
+if (gyms.list.maple && gyms.list.maple.layout && !gyms.list.maple.layout.bench) { Object.assign(gyms.list.maple.layout, { bench: 'the bench at the back of the heavy area', mat: 'the green area' }); store.set(GYM_KEY, gyms); }
 function currentLayout() { return gyms.list[gyms.active].layout || null; }
 function renderGymPick() {
   $('gymPick').replaceChildren(...Object.entries(gyms.list).map(([id, g]) => new Option(g.name, id)));
@@ -111,7 +112,7 @@ const LIFTS = {
   core: { name: 'Abs', def: '', one: true }, bridge: { name: 'Bridge', def: '', one: true }
 };
 if (!prefs.lifts2) { prefs.lifts2 = Object.fromEntries(Object.entries(LIFTS).map(([k, L]) => [k, L.def])); savePrefs(); }
-const LIFT_OF = { gobletSquat: 'squat', rdl: 'hinge', kbRdl: 'hinge', splitDeadlift: 'hinge', slDeadlift: 'hinge', sumoDeadlift: 'hinge', lateralLunge: 'lunge', reverseLunge: 'lunge', stepUpKnee: 'stepUp', floorPress: 'chest', dbRow: 'back', splitRow: 'back', highRow: 'back', shoulderPress: 'shoulder', wRaise: 'shoulder', kneelCurl: 'arms', kneelTricep: 'arms', lungeCurlSquat: 'arms', bridge: 'bridge', sitUp: 'core', boatHold: 'core' };
+const LIFT_OF = { gobletSquat: 'squat', rdl: 'hinge', kbRdl: 'hinge', splitDeadlift: 'hinge', slDeadlift: 'hinge', sumoDeadlift: 'hinge', lateralLunge: 'lunge', reverseLunge: 'lunge', stepUpKnee: 'stepUp', floorPress: 'chest', benchPress: 'chest', dbRow: 'back', splitRow: 'back', highRow: 'back', shoulderPress: 'shoulder', wRaise: 'shoulder', kneelCurl: 'arms', kneelTricep: 'arms', lungeCurlSquat: 'arms', bridge: 'bridge', sitUp: 'core', boatHold: 'core' };
 const ONE_DB_MOVES = new Set(['gobletSquat', 'sumoDeadlift', 'lateralLunge', 'kbRdl']);
 function parseRange(r) { const n = String(r || '').match(/\d+/g) || []; return n.length ? { low: +n[0], high: +n[n.length - 1] } : null; }
 function liftFor(g) {
@@ -136,6 +137,14 @@ function carryPairs(lines) {
   while (groups.length > 2) { const last = groups.pop(); const g = groups[groups.length - 1]; g.items.push(...last.items); g.low = Math.min(g.low, last.low); }
   return groups.map(g => ({ weight: g.low === g.high ? String(g.low) : g.low + '–' + g.high, names: [...new Set(g.items.map(i => LIFTS[i.L.key].name.toLowerCase()))] }));
 }
+// Where to do a block at this gym: bench moves on the bench, mat-only blocks in the matted area.
+function spotNote(grid) {
+  const lay = currentLayout(); if (!lay || !grid || !grid.length) return '';
+  const g = gearFor(grid);
+  if (lay.bench && (g.includes('bench') || g.includes('benchBack'))) return 'Bench moves: use ' + lay.bench + '.';
+  if (lay.mat && g.includes('mat') && !g.some(k => ['db', 'kb', 'ball', 'trx', 'bands', 'step', 'rower'].includes(k))) return 'Mat block: ' + lay.mat + ' is all mat, so set up there.';
+  return '';
+}
 function classSetup(segsArr) {
   const lay = currentLayout(); if (!lay) return '';
   const lines = []; const seen = new Set();
@@ -143,7 +152,7 @@ function classSetup(segsArr) {
   const heavy = lines.filter(l => l.heavy);
   const floorOnly = !segsArr.some(s => s.kind === 'cardio');
   if (!heavy.length) return 'Set up in ' + lay.main + '. The light rack (up to ' + lay.lightMax + ' lb) covers today.';
-  if (floorOnly) return 'Floor-only day: set up at a bench in ' + lay.heavy + ', so every weight is close. Today: ' + heavy.map(l => l.text).join(', ') + '.';
+  if (floorOnly) return 'Floor-only day: set up at ' + (lay.bench || 'a bench in ' + lay.heavy) + ', so every weight is close. Today: ' + heavy.map(l => l.text).join(', ') + '.';
   const pairs = carryPairs(heavy);
   return 'Before you start, carry ' + (pairs.length === 1 ? 'one pair' : 'two pairs') + ' from ' + lay.heavy + ' to a bench in ' + lay.main + ': ' + pairs.map(p => 'about ' + p.weight + ' lb for ' + p.names.join(' and ')).join('; ') + '. Use the light rack beside you for drop sets and lighter moves.';
 }
@@ -335,7 +344,7 @@ function repsSay(g) {
 }
 function introFor(s, segsArr, i) {
   const out = [];
-  if (i === 0 && fullMode) { const su = classSetup(segsArr); if (su) out.push(/^Floor-only/.test(su) ? 'Floor-only day. Set up at a bench in the heavy area so your weights are close.' : /^Before/.test(su) ? 'Heavy day. Before you start, bring your heavy weights over. The list is on your screen.' : ''); }
+  if (i === 0 && fullMode) { const su = classSetup(segsArr); if (su) out.push(/^Floor-only/.test(su) ? 'Floor-only day. Set up at the bench at the back of the heavy area so your weights are close.' : /^Before/.test(su) ? 'Heavy day. Before you start, bring your heavy weights over. The list is on your screen.' : ''); }
   if (s.finalStart) out.push('Final block. This is the last effort of your workout.');
   if (s.coolStart) out.push(segsArr[i - 1] && segsArr[i - 1].kind === 'finish' ? 'Cooldown. Breathe and stretch.' : 'That’s the work done. Cooldown time. Breathe and stretch.');
   if (s.kind === 'finish') out.push('That’s it! Great work today. ' + (s.onTread ? 'Bring the speed down and walk it out. ' : 'Walk it out. ') + 'Wipe down your equipment and grab some water. ' + s.quote);
@@ -423,7 +432,8 @@ function drawClock(left) {
 }
 function next(skip) {
   const s = segs[idx]; const left = leftNow();
-  if (skip && left > 1) skipped = true;
+  // Moving on from a floor block once your rounds are done isn't a skip; skipping most of it, or a timed or tread piece, is.
+  if (skip && left > 1 && (s.kind !== 'floor' || left > s.sec * 0.6)) skipped = true;
   spentBefore += s.sec - left;
   if (idx + 1 >= segs.length) { finish(true); return; }
   idx++; enterSegment();
@@ -510,7 +520,7 @@ function paint() {
     if (p && p.grid && p.grid.length) {
       const sn = p.style ? STYLE_NAME[p.style] : ''; const what = [p.label && p.style !== 'workRest' ? p.label : '', sn && !(p.label || '').toLowerCase().includes(sn.toLowerCase()) ? sn : '', p.rounds ? p.rounds + ' rounds' : ''].filter(Boolean).join(' · ');
       c.innerHTML = `<div class="next-up"><span class="mini-bottle">${LTIcons.bottle()}</span><div><p class="next-up-title">Next up</p><p class="next-up-name">${esc(p.section)}</p>${what ? `<p class="next-up-what">${esc(what)}</p>` : ''}</div></div>
-        <p class="gear-head">Get ready</p>${LTIcons.gear(gearFor(p.grid))}${(() => { const wl = p.grid.map(g => weightLine(g, p.weight)).filter(Boolean); return wl.length ? `<div class="note-box weights">${wl.map(l => `<span>${esc(l.text)}${l.heavy ? ' <b>heavy area</b>' : ''}</span>`).join('')}</div>` : ''; })()}
+        <p class="gear-head">Get ready</p>${LTIcons.gear(gearFor(p.grid))}${(() => { const wl = p.grid.map(g => weightLine(g, p.weight)).filter(Boolean); return wl.length ? `<div class="note-box weights">${wl.map(l => `<span>${esc(l.text)}${l.heavy ? ' <b>heavy area</b>' : ''}</span>`).join('')}</div>` : ''; })()}${(() => { const sp = spotNote(p.grid); return sp ? `<div class="note-box setup">${esc(sp)}</div>` : ''; })()}
         <div class="mini-grid">${p.grid.map((g, gi) => `<button class="mini-tile" data-i="${gi}"><div class="art"></div><span>${esc(g.name)}</span></button>`).join('')}</div>`;
       c.querySelectorAll('.mini-tile').forEach(t => { const g = p.grid[t.dataset.i]; Fig.mount(t.querySelector('.art'), window.LTMoves[g.move] || window.LTMoves.rest); t.onclick = () => openZoom(g); });
     } else c.innerHTML = `<div class="water-art">${LTIcons.bottle()}</div>`;
@@ -523,6 +533,7 @@ function paint() {
     cue = 'Hit pause if you need longer.';
   }
   if (idx === 0 && fullMode) { const su = classSetup(segs); if (su) c.insertAdjacentHTML('afterbegin', `<div class="note-box setup">${esc(su)}</div>`); }
+  if (s.kind === 'floor' && fullMode && (!segs[idx - 1] || segs[idx - 1].block !== s.block)) { const sp = spotNote(s.grid); if (sp) c.insertAdjacentHTML('beforeend', `<div class="note-box setup">${esc(sp)}</div>`); }
   if (s.kind === 'floor') { const wl = blockWeights(s); if (wl.length) c.insertAdjacentHTML('beforeend', `<div class="note-box weights">${wl.map(l => `<span>${esc(l.text)}${l.heavy ? ' <b>heavy area</b>' : ''}</span>`).join('')}</div>`); }
   if (s.kind === 'timed' && !s.rest && s.ex) { const wl = weightLine(Object.assign({}, s.ex), s.weight); if (wl) $('tags').insertAdjacentHTML('beforeend', `<span>${esc(wl.text.replace(s.ex.name + ': ', ''))}</span>`); }
   $('cue').textContent = cue;
@@ -722,7 +733,7 @@ let shotExtra = null;
 })();
 
 // Offline support when the app runs on its own site (the Claude page does not allow this, so failures are ignored).
-const APP_VERSION = 'Dec 22b';
+const APP_VERSION = 'Dec 22c';
 if ($('appVersion')) $('appVersion').textContent = 'App version ' + APP_VERSION + '.';
 // Installed app: check for updates on each open, and reload once onto a new version while on the home screen.
 try {
