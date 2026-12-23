@@ -391,7 +391,7 @@ function startSession(preview) {
   fullMode = !preview; skipped = false;
   segs = buildTimeline(selected, currentKit(), preview);
   idx = 0; spentBefore = 0; roundsDone = 0; startedAt = Date.now(); energyAtStart = Number($('energy').value);
-  Object.keys(hr.zoneSec).forEach(k => hr.zoneSec[k] = 0); hr.peak = 0; hr.sum = 0; hr.n = 0;
+  Object.keys(hr.zoneSec).forEach(k => hr.zoneSec[k] = 0); hr.peak = 0; hr.sum = 0; hr.n = 0; hr.last = 0;
   $('home').hidden = true; $('done').hidden = true; $('session').hidden = false; window.scrollTo(0, 0);
   enterSegment();
   clearInterval(timerHandle); timerHandle = setInterval(tick, 200);
@@ -421,7 +421,7 @@ function tick() {
   if (nxt && s.sec >= 20 && L === 6 && nxt.kind === 'cardio' && s.kind === 'cardio') call('lead', () => say(EFFORT[nxt.effort] + ' coming up.', { urgent: true }));
   if (s.sec >= 12 && L <= 3 && L >= 1) call('c' + L, () => say(['', 'One.', 'Two.', 'Three.'][L], { urgent: true, rate: 1.1 }));
   // heart rate zone time
-  if (hr.bpm && prefs.maxHr) { const now = performance.now(); if (hr.last) hr.zoneSec[zoneFor(hr.bpm)] += (now - hr.last) / 1000; hr.last = now; }
+  if (hr.bpm && prefs.maxHr && fullMode) { const now = performance.now(); if (hr.last) hr.zoneSec[zoneFor(hr.bpm)] += Math.min(2, (now - hr.last) / 1000); hr.last = now; } else hr.last = 0;
   if (left <= 0) next();
 }
 function drawClock(left) {
@@ -465,6 +465,8 @@ function finish(complete) {
     $('avgHr').value = Math.round(hr.sum / hr.n); $('peakHr').value = hr.peak;
     $('zGrey').value = Math.round(hr.zoneSec.grey / 60); $('zBlue').value = Math.round(hr.zoneSec.blue / 60); $('zGreen').value = Math.round(hr.zoneSec.green / 60);
     $('zOrange').value = Math.round(hr.zoneSec.orange / 60); $('zRed').value = Math.round(hr.zoneSec.red / 60);
+    if (prefs.maxHr) $('points').value = Math.round((hr.zoneSec.orange + hr.zoneSec.red) / 60);
+    $('shotStatus').textContent = 'Filled from your live heart rate. Calories still come from a screenshot or by hand.';
   }
   if (finishedAll) say('That’s a wrap. Nice work today.', { replace: true });
   session.complete = finishedAll;
@@ -605,27 +607,63 @@ function zoneFor(bpm) {
 const ZONE_COLOR = { grey: '#a8ada8', blue: '#5fa8e6', green: '#6fbf73', orange: '#f39a3d', red: '#ef5b5b' };
 function paintHr() {
   const b = $('hrBtn');
-  if (!hr.bpm) { $('hrVal').textContent = 'HR'; $('hrSub').textContent = 'tap'; b.style.removeProperty('--hr'); return; }
+  if (!hr.bpm) { $('hrVal').textContent = 'HR'; $('hrSub').textContent = 'tap'; b.style.removeProperty('--hr'); b.style.background = ''; return; }
+  if (!$('home').hidden) $('hrHomeStatus').textContent = 'Heart rate ' + hr.bpm + (prefs.maxHr ? ' · ' + Math.round(hr.bpm / prefs.maxHr * 100) + '% · ' + ZONE_NAME[zoneFor(hr.bpm)] + ' zone' : ' bpm. Add your max heart rate above to see zones.');
   $('hrVal').textContent = hr.bpm; const z = zoneFor(hr.bpm);
   $('hrSub').textContent = prefs.maxHr ? Math.round(hr.bpm / prefs.maxHr * 100) + '%' : 'bpm';
   b.style.setProperty('--hr', prefs.maxHr ? ZONE_COLOR[z] : '#888'); b.style.background = prefs.maxHr ? ZONE_COLOR[z] + '33' : '';
 }
-$('hrBtn').onclick = async () => {
-  const st = $('status');
-  if (!navigator.bluetooth) { st.textContent = 'Live heart rate needs the app on its own website in Chrome. For now, track heart rate in your band’s app.'; return; }
+// Live heart rate over Bluetooth (standard heart rate service; works with most bands in Chrome on Android).
+let hrDev = null, hrTries = 0;
+const hrSay = m => { $('hrHomeStatus').textContent = m; if (!$('session').hidden) $('status').textContent = m; };
+function hrRunning() { return fullMode && !$('session').hidden && timerHandle && !paused; }
+function onHrValue(e) {
+  const v = e.target.value; const bpm = v.getUint8(0) & 1 ? v.getUint16(1, true) : v.getUint8(1);
+  if (!bpm) return;
+  hr.bpm = bpm;
+  if (hrRunning()) { hr.peak = Math.max(hr.peak, bpm); hr.sum += bpm; hr.n++; }
+  paintHr();
+}
+async function hrAttach(dev) {
+  const server = await dev.gatt.connect();
+  const ch = await (await server.getPrimaryService('heart_rate')).getCharacteristic('heart_rate_measurement');
+  await ch.startNotifications();
+  ch.removeEventListener('characteristicvaluechanged', onHrValue); ch.addEventListener('characteristicvaluechanged', onHrValue);
+  hrDev = dev; hrTries = 0;
+  hrSay('Heart rate connected: ' + (dev.name || 'band') + '.' + (prefs.maxHr ? '' : ' Add your max heart rate above to see zones.'));
+}
+function hrWatchDrops(dev) {
+  dev.addEventListener('gattserverdisconnected', async () => {
+    hr.bpm = 0; paintHr();
+    // try to get it back on its own a few times before asking for a tap
+    while (hrTries < 5) {
+      hrTries++; hrSay('Heart rate dropped. Reconnecting…');
+      await new Promise(r => setTimeout(r, 1500 * hrTries));
+      try { await hrAttach(dev); return; } catch (e) { /* try again */ }
+    }
+    hrSay('Heart rate disconnected. Tap the heart rate button to connect again.');
+  });
+}
+async function connectHr() {
+  if (!navigator.bluetooth) { hrSay('Live heart rate needs the installed app or the site in Chrome. You can still fill results from a screenshot.'); return; }
+  if (hrDev && hrDev.gatt && hrDev.gatt.connected) { hrSay('Heart rate already connected: ' + (hrDev.name || 'band') + '.'); return; }
   try {
+    hrSay('Pick your band from the list…');
     const dev = await navigator.bluetooth.requestDevice({ filters: [{ services: ['heart_rate'] }] });
-    const server = await dev.gatt.connect();
-    const ch = await (await server.getPrimaryService('heart_rate')).getCharacteristic('heart_rate_measurement');
-    await ch.startNotifications();
-    ch.addEventListener('characteristicvaluechanged', e => {
-      const v = e.target.value; const bpm = v.getUint8(0) & 1 ? v.getUint16(1, true) : v.getUint8(1);
-      hr.bpm = bpm; hr.peak = Math.max(hr.peak, bpm); hr.sum += bpm; hr.n++; paintHr();
-    });
-    dev.addEventListener('gattserverdisconnected', () => { hr.bpm = 0; paintHr(); st.textContent = 'Heart rate disconnected.'; });
-    st.textContent = 'Heart rate connected: ' + (dev.name || 'band') + (prefs.maxHr ? '' : '. Add your max heart rate on the home screen to see zones.');
-  } catch (err) { st.textContent = 'Couldn’t connect a heart rate band here. ' + (err && err.message ? err.message : ''); }
-};
+    hrTries = 0; await hrAttach(dev); hrWatchDrops(dev);
+  } catch (err) {
+    if (err && err.name === 'NotFoundError') hrSay('No band picked. Make sure it is on your arm with the light flashing, and the band’s own app is closed.');
+    else hrSay('Couldn’t connect the band. ' + (err && err.message ? err.message : ''));
+  }
+}
+$('hrBtn').onclick = connectHr;
+$('hrHome').onclick = connectHr;
+// If Chrome remembers the band from last time, try it quietly when the app opens.
+try {
+  if (navigator.bluetooth && navigator.bluetooth.getDevices) navigator.bluetooth.getDevices().then(async list => {
+    for (const dev of list) { try { await hrAttach(dev); hrWatchDrops(dev); return; } catch (e) { /* out of range or asleep */ } }
+  }).catch(() => {});
+} catch (e) { /* not supported */ }
 
 /* ---------- Log ---------- */
 function getLog() { const v = store.get(LOG_KEY, []); return Array.isArray(v) ? v : []; }
@@ -737,7 +775,7 @@ let shotExtra = null;
 })();
 
 // Offline support when the app runs on its own site (the Claude page does not allow this, so failures are ignored).
-const APP_VERSION = 'Dec 22d';
+const APP_VERSION = 'Dec 23a';
 if ($('appVersion')) $('appVersion').textContent = 'App version ' + APP_VERSION + '.';
 // Installed app: check for updates on each open, and reload once onto a new version while on the home screen.
 try {
